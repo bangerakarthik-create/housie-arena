@@ -1,0 +1,40 @@
+# Render Blueprint for Housie Arena.
+#
+# One web service serves the API, Socket.IO and the built React client, backed
+# by a managed PostgreSQL database. Deploy with: Render Dashboard -> New ->
+# Blueprint -> pick this repository. See README.md "Deployment" for details.
+#
+# Note: free Render web services sleep after inactivity and free PostgreSQL
+# instances expire; use paid plans for a permanent public game server.
+
+databases:
+  - name: housie-arena-db
+    databaseName: housie
+    user: housie
+    plan: free
+
+services:
+  - type: web
+    name: housie-arena
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npx prisma generate --schema server/prisma/schema.prisma && npm run build && npx prisma migrate deploy --schema server/prisma/schema.prisma
+    startCommand: npm run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_WEB
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
+      - key: AUTO_PAUSE_ON_HOST_DISCONNECT
+        value: "true"
+      # Restrict this to your public URL(s) after the first deploy, e.g.
+      # https://housie-arena.onrender.com (comma separated, no spaces).
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: housie-arena-db
+          property: connectionString

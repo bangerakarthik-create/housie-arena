@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    background-image:
+      radial-gradient(1100px 520px at 85% -10%, rgba(14, 107, 92, 0.09), transparent 60%),
+      radial-gradient(900px 420px at -10% 10%, rgba(200, 150, 62, 0.09), transparent 55%);
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: rgba(14, 107, 92, 0.2);
+  }
+  button,
+  a,
+  input,
+  select {
+    outline: none;
+  }
+  :focus-visible {
+    @apply ring-2 ring-pine-500 ring-offset-2 ring-offset-paper;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-cream shadow-card;
+  }
+  .card-flat {
+    @apply rounded-2xl border border-line bg-cream;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-ink-soft;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] font-medium text-ink placeholder:font-normal placeholder:text-ink-soft/60 transition focus:border-pine-500 focus:ring-2 focus:ring-pine-500/20;
+  }
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
+  }
+  .btn-primary {
+    @apply btn bg-pine-600 text-white shadow-sm hover:bg-pine-700;
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-white text-ink hover:border-pine-300 hover:bg-pine-50;
+  }
+  .btn-ghost {
+    @apply btn text-ink-soft hover:bg-ink/5 hover:text-ink;
+  }
+  .btn-gold {
+    @apply btn bg-gold-500 text-white shadow-sm hover:bg-gold-600;
+  }
+  .btn-danger {
+    @apply btn border border-berry/25 bg-berry/5 text-berry hover:bg-berry/10;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em];
+  }
+  .eyebrow {
+    @apply text-[11px] font-extrabold uppercase tracking-[0.2em] text-pine-600;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 32, 29, 0.18) transparent;
+  }
+  .scroll-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: rgba(20, 32, 29, 0.16);
+    border-radius: 999px;
+  }
+}
+
+/* Ticket cell states */
+.ticket-cell {
+  @apply relative flex aspect-square items-center justify-center rounded-lg text-[13px] font-bold tabular-nums transition-colors duration-150 sm:rounded-xl sm:text-base;
+}
+.ticket-cell-empty {
+  @apply bg-transparent;
+}
+.ticket-cell-idle {
+  @apply bg-white text-ink;
+}
+.ticket-cell-called {
+  @apply cursor-pointer bg-gold-100 text-ink ring-2 ring-inset ring-gold-400 hover:bg-gold-200;
+}
+.ticket-cell-marked {
+  @apply cursor-pointer bg-pine-600 text-white shadow-inner ring-2 ring-inset ring-pine-700 hover:bg-pine-700;
+}
+.ticket-cell:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

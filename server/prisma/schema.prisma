@@ -1,0 +1,223 @@
+// Housie Arena database schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  HOST
+  PLAYER
+}
+
+enum GameStatus {
+  LOBBY
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum RoundStatus {
+  ACTIVE
+  PAUSED
+  EXHAUSTED
+  COMPLETED
+}
+
+enum CallMode {
+  MANUAL
+  AUTO
+}
+
+enum PrizeType {
+  EARLY_FIVE
+  TOP_LINE
+  MIDDLE_LINE
+  BOTTOM_LINE
+  FOUR_CORNERS
+  FULL_HOUSE
+  SECOND_FULL_HOUSE
+}
+
+enum ClaimStatus {
+  WON
+  REJECTED
+}
+
+enum ChatCategory {
+  PLAYER_MESSAGE
+  SYSTEM_MESSAGE
+  WINNER_ANNOUNCEMENT
+}
+
+model Game {
+  id            String     @id @default(cuid())
+  code          String     @unique
+  status        GameStatus @default(LOBBY)
+  hostPlayerId  String?
+  config        Json
+  psCallMode    CallMode   @default(MANUAL)
+  psIntervalSec Int        @default(8)
+  stateVersion  Int        @default(0)
+  eventSequence Int        @default(0)
+  chatSequence  Int        @default(0)
+  createdAt     DateTime   @default(now())
+  startedAt     DateTime?
+  endedAt       DateTime?
+
+  players      Player[]
+  rounds       Round[]
+  chatMessages ChatMessage[]
+  events       GameEvent[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Player {
+  id          String   @id @default(cuid())
+  gameId      String
+  label       String
+  nickname    String
+  role        Role     @default(PLAYER)
+  tokenHash   String   @unique
+  isReady     Boolean  @default(false)
+  isConnected Boolean  @default(false)
+  isMuted     Boolean  @default(false)
+  isRemoved   Boolean  @default(false)
+  joinedAt    DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  tickets      Ticket[]
+  claims       PrizeClaim[]
+  chatMessages ChatMessage[]
+
+  @@unique([gameId, label])
+  @@index([gameId])
+  @@index([gameId, nickname])
+}
+
+model Round {
+  id               String      @id @default(cuid())
+  gameId           String
+  roundNumber      Int
+  status           RoundStatus @default(ACTIVE)
+  pauseReason      String?
+  endReason        String?
+  callMode         CallMode    @default(MANUAL)
+  autoIntervalSec  Int         @default(8)
+  startedAt        DateTime    @default(now())
+  endedAt          DateTime?
+
+  game          Game           @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  calledNumbers CalledNumber[]
+  tickets       Ticket[]
+  prizes        Prize[]
+  claims        PrizeClaim[]
+
+  @@unique([gameId, roundNumber])
+  @@index([gameId])
+}
+
+model Ticket {
+  id        String   @id @default(cuid())
+  roundId   String
+  playerId  String
+  grid      Json
+  marks     Int[]    @default([])
+  createdAt DateTime @default(now())
+
+  round  Round  @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, playerId])
+  @@index([playerId])
+}
+
+model CalledNumber {
+  id       String   @id @default(cuid())
+  roundId  String
+  sequence Int
+  number   Int
+  calledAt DateTime @default(now())
+
+  round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, number])
+  @@unique([roundId, sequence])
+}
+
+model Prize {
+  id            String    @id @default(cuid())
+  roundId       String
+  type          PrizeType
+  name          String
+  enabled       Boolean   @default(true)
+  maxWinners    Int       @default(1)
+  sharedWinners Boolean   @default(false)
+  mandatory     Boolean   @default(false)
+  winningSeq    Int?
+  awardedAt     DateTime?
+
+  round  Round        @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  claims PrizeClaim[]
+
+  @@unique([roundId, type])
+  @@index([roundId])
+}
+
+model PrizeClaim {
+  id             String      @id @default(cuid())
+  roundId        String
+  prizeId        String
+  playerId       String
+  status         ClaimStatus
+  reason         String?
+  completedAtSeq Int?
+  idempotencyKey String?     @unique
+  createdAt      DateTime    @default(now())
+
+  round  Round  @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  prize  Prize  @relation(fields: [prizeId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([roundId, prizeId])
+  @@index([playerId])
+}
+
+model ChatMessage {
+  id        String       @id @default(cuid())
+  gameId    String
+  playerId  String?
+  nickname  String
+  category  ChatCategory @default(PLAYER_MESSAGE)
+  content   String
+  sequence  Int
+  createdAt DateTime     @default(now())
+
+  game   Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  player Player? @relation(fields: [playerId], references: [id], onDelete: SetNull)
+
+  @@unique([gameId, sequence])
+  @@index([gameId, createdAt])
+}
+
+model GameEvent {
+  id             String   @id @default(cuid())
+  gameId         String
+  roundId        String?
+  type           String
+  payload        Json
+  sequence       Int
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, sequence])
+  @@index([gameId, type])
+}

@@ -1,0 +1,27 @@
+{
+  "name": "housie-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Housie Arena - real-time multiplayer Housie / Tambola platform",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "build": "npm run build -w @housie/shared && npm run build -w @housie/server && npm run build -w @housie/web",
+    "build:shared": "npm run build -w @housie/shared",
+    "build:server": "npm run build -w @housie/server",
+    "build:web": "npm run build -w @housie/web",
+    "dev:server": "npm run dev -w @housie/server",
+    "dev:web": "npm run dev -w @housie/web",
+    "start": "npm run start -w @housie/server",
+    "test": "npm run test -w @housie/server",
+    "test:load": "npm run test:load -w @housie/server",
+    "db:migrate": "npm run db:migrate -w @housie/server",
+    "db:dev": "npm run db:dev -w @housie/server"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
