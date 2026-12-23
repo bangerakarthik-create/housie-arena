@@ -7,7 +7,7 @@ A real-time, private multiplayer Housie (Tambola) web application for up to **30
 - **Database:** PostgreSQL (all game state persists across restarts)
 - **Tests:** Vitest unit tests, 30-player integration tests over real sockets, and a 40-client load test
 
-> **Deployment status:** the full stack runs and was verified in this environment (API on port 3000 serving the built web client, local PostgreSQL). No external hosting credentials were available, so the permanent public deployment is **not done** — `render.yaml`, `Dockerfile` and a Vercel option are prepared. Exact steps are in [Deployment](#deployment).
+> **Live deployment:** <https://housie-arena.onrender.com> — one Render web service (Oregon, Node) serving the API, Socket.IO and the built React client, backed by Render PostgreSQL. Deployed from this repository with the `render.yaml` Blueprint. Free Render services sleep after idle time, so the first visit can take about a minute. The same steps are in [Deployment](#deployment); `Dockerfile` and a Vercel option are also prepared.
 
 ---
 
@@ -184,7 +184,7 @@ cd server && LOAD_URL=http://127.0.0.1:3000 npm run test:load
 
 ### Load test results (executed)
 
-Environment: this development VM (Linux x86_64, Node v24.22.1), single server process on `127.0.0.1:3000`, PostgreSQL on localhost, Socket.IO clients from the same VM. Run with `LOAD_URL=http://127.0.0.1:3000 npm run test:load`; raw output in `reports/loadtest-report.json`.
+Two runs were made. **Local:** development VM (Linux x86_64, Node v24.22.1), server on `127.0.0.1:3000`, PostgreSQL on localhost, clients on the same VM. **Hosted:** the live Render deployment `https://housie-arena.onrender.com`, clients from this VM over the internet. Run with `LOAD_URL=<url> npm run test:load`; raw output in `reports/loadtest-report.json` (last run = hosted).
 
 Workload: Room A 30 players (host + 29), Room B 10 players; 60 manual number calls; 30×3 chat messages; 30×7 simultaneous prize claims (210); reconnect burst of all 40 clients; export check.
 
@@ -201,7 +201,21 @@ Workload: Room A 30 players (host + 29), Room B 10 players; 60 manual number cal
 | Export after game | OK — 1 round, 60 called numbers, 30 tickets |
 | Server RSS memory | 234 MB → 236 MB |
 
-Targets (p95 < 500 ms delivery, no lost events, no duplicate numbers, no invalid awards) were all met **in this controlled local environment**. These numbers do not predict internet latency or a small hosting instance.
+### Hosted run (live Render service, clients on the internet)
+
+| Metric | Local run | Hosted run |
+|---|---|---|
+| Number delivery p50 / p95 / p99 (1800 samples) | 8 / 12 / 13 ms | 26 / **66** / 78 ms |
+| Chat delivery p95 (90 samples) | 6 ms | 55 ms |
+| Reconnect burst p95 (40 clients), failures | 565 ms, 0 | 1761 ms, 0 |
+| Lost deliveries / duplicate numbers / room leaks | 0 / 0 / 0 | 0 / 0 / 0 |
+| Claims (won / rejected / unexpected) | 7 / 203 / 0 | 5 / 205 / 0 |
+| Commands failed | 0 of 408 | 0 of 408 |
+| Export after game | OK | OK (1 round, 60 numbers, 30 tickets) |
+| Server RSS memory | 236 MB | 119 MB |
+| Join 30 players to room A | 590 ms | 3575 ms |
+
+All targets (p95 < 500 ms delivery, no lost events, no duplicate numbers, no invalid awards, all reconnects OK) were met in both runs. The hosted run used a free Render instance with a 0.1 CPU share.
 
 ---
 
