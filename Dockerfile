@@ -10,7 +10,7 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/package.json
 COPY server/package.json server/package.json
 COPY web/package.json web/package.json
-RUN npm ci
+RUN npm ci --include=dev
 
 COPY . .
 RUN npx prisma generate --schema server/prisma/schema.prisma \

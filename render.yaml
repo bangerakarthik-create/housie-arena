@@ -18,7 +18,9 @@ services:
     name: housie-arena
     runtime: node
     plan: free
-    buildCommand: npm ci && npx prisma generate --schema server/prisma/schema.prisma && npm run build && npx prisma migrate deploy --schema server/prisma/schema.prisma
+    # --include=dev is required: NODE_ENV=production makes npm ci skip the
+    # build tools (TypeScript, Vite, Prisma CLI, @types/*).
+    buildCommand: npm ci --include=dev && npx prisma generate --schema server/prisma/schema.prisma && npm run build && npx prisma migrate deploy --schema server/prisma/schema.prisma
     startCommand: npm run start
     healthCheckPath: /health
     envVars:

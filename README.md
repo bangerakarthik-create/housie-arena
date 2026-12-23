@@ -215,7 +215,8 @@ Everything (API, Socket.IO, web client, PostgreSQL) runs from this repository.
 2. Render Dashboard → **New → Blueprint** → select the repo. Render reads `render.yaml` and creates:
    - `housie-arena-db` (PostgreSQL) and injects `DATABASE_URL`.
    - `housie-arena` web service with build command:
-     `npm ci && npx prisma generate … && npm run build && npx prisma migrate deploy …`
+     `npm ci --include=dev && npx prisma generate … && npm run build && npx prisma migrate deploy …`
+     (`--include=dev` is needed because `NODE_ENV=production` makes npm skip build tools such as TypeScript, Vite and the Prisma CLI)
      and start command `npm run start`, health check `/health`, `SERVE_WEB=true`.
 3. After the first deploy, open the service URL (`https://<name>.onrender.com`). Set `CORS_ORIGIN` to that exact origin (or your custom domain) and redeploy. HTTPS is terminated by Render; WebSockets work on the same origin.
 4. Verify: `GET /health` → `{"status":"ok"…}`, `GET /ready` → `{"status":"ready","database":"up"}`, create a room, join from a second device, play, reconnect, download JSON.
@@ -233,7 +234,7 @@ Migrations run at container start. Put the container behind an HTTPS reverse pro
 
 ### Option C: Vercel frontend + separate backend
 
-1. Deploy `server` to Render as a Node web service with build `npm ci && npx prisma generate --schema server/prisma/schema.prisma && npm run build:shared && npm run build:server && npx prisma migrate deploy --schema server/prisma/schema.prisma`, start `npm run start -w @housie/server`, `SERVE_WEB=false`, `CORS_ORIGIN=https://<your-vercel-app>`.
+1. Deploy `server` to Render as a Node web service with build `npm ci --include=dev && npx prisma generate --schema server/prisma/schema.prisma && npm run build:shared && npm run build:server && npx prisma migrate deploy --schema server/prisma/schema.prisma`, start `npm run start -w @housie/server`, `SERVE_WEB=false`, `CORS_ORIGIN=https://<your-vercel-app>`.
 2. Deploy `web` on Vercel with **Root Directory `web`**, build `npm run build`, output `dist`, environment variable `VITE_API_URL=https://<backend-host>`.
 3. `web/vercel.json` adds the SPA rewrite.
 
@@ -241,7 +242,7 @@ Migrations run at container start. Put the container behind an HTTPS reverse pro
 
 1. Provision PostgreSQL and copy its URL → `DATABASE_URL`.
 2. Set production env vars (`NODE_ENV=production`, `CORS_ORIGIN`, `SERVE_WEB`, `LOG_LEVEL`).
-3. Build: `npm ci && npx prisma generate --schema server/prisma/schema.prisma && npm run build`.
+3. Build: `npm ci --include=dev && npx prisma generate --schema server/prisma/schema.prisma && npm run build`.
 4. Migrate: `npx prisma migrate deploy --schema server/prisma/schema.prisma`.
 5. Start: `npm run start`.
 6. Check `/health` and `/ready`; verify DB connectivity in logs.
